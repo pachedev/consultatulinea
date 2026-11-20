@@ -78,3 +78,12 @@ describe("getCurpValidationError", () => {
     expect(err).toBeTruthy();
   });
 });
+
+describe("maskCurp", () => {
+  it("deja las 4 primeras letras y los 2 últimos caracteres", async () => {
+    const { maskCurp } = await import("@/lib/curp");
+    expect(maskCurp("ZAZZ000101HDFZZZ07")).toBe("ZAZZ••••••••••••07");
+    expect(maskCurp("ZAZZ000101HDFZZZ07")).toHaveLength(18);
+    expect(maskCurp("ABC")).toBe("•••");
+  });
+});
