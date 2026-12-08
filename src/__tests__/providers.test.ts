@@ -375,16 +375,21 @@ describe("mega móvil", () => {
     expect(result.isRegistered).toBeUndefined();
   });
 
-  it("trata status ERROR como sin registro", async () => {
+  // Su portal muestra el `message` de un ERROR como fallo, nunca como "sin
+  // líneas". Respuesta real vista en prod el 2026-12-08.
+  it("trata status ERROR como no disponible, no como sin registro", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     proxyFetch
       .mockResolvedValueOnce(session)
       .mockResolvedValueOnce(
-        jsonRes({ status: "ERROR", message: "CURP inválida", code: "2" }),
+        jsonRes({ status: "ERROR", message: "Tiempo de espera excedido." }),
       );
 
     const result = await lookupCURPInMegamovil(CURP);
 
-    expect(result.isRegistered).toBe(false);
+    expect(result.isRegistered).toBeUndefined();
+    expect(result.temporaryUnavailable).toBe(true);
+    expect(proxyFetch).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -1,5 +1,6 @@
 import { BROWSER_HEADERS } from "@/lib/providers/_headers";
 import { residentialFetch as proxyFetch } from "@/lib/providers/_proxy";
+import { stripCURPs } from "@/lib/sanitize";
 import type { LineResult } from "@/types";
 
 const TIMEOUT_MS = 12_000;
@@ -80,10 +81,17 @@ export async function lookupCURPInMegamovil(curp: string): Promise<LineResult> {
       code?: string;
     } | null;
 
-    // status "ERROR" es rechazo de validación (CURP mal formada, error general
-    // del portal): no hay nada que listar.
+    // status "ERROR" es un fallo de su backend, nunca "sin líneas": su propio
+    // JS (app.js?220120260000) muestra `message` como error, o manda a
+    // index.jsp?error=1 si es "Error general". Visto en prod el 2026-12-08:
+    // {"status":"ERROR","message":"Tiempo de espera excedido."}. Antes lo
+    // tratábamos como "sin registro": un falso negativo. Una CURP mal formada
+    // no llega aquí, porque el route la valida antes.
     if (data?.status === "ERROR") {
-      return { company: COMPANY, lines: [], isRegistered: false };
+      console.error(
+        `[megamovil] status ERROR: ${String(stripCURPs(String(data.message ?? ""))).slice(0, 80)}`,
+      );
+      return { company: COMPANY, lines: [], temporaryUnavailable: true };
     }
 
     // OJO: la semántica de `code` es al revés de lo que parece, y el portal la
