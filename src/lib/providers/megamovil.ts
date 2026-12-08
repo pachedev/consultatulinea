@@ -59,10 +59,12 @@ export async function lookupCURPInMegamovil(curp: string): Promise<LineResult> {
       console.error(
         `[megamovil] validation ${validationRes.status} — cuerpo de ${body.length} caracteres`,
       );
-      // Un gateway caído o un bloqueo es pasajero: "no disponible" con enlace al
-      // portal, no "error al consultar".
+      // Un gateway caído, un 5xx del portal o un bloqueo es pasajero: "no
+      // disponible" con enlace al portal, no "error al consultar". El 500 no se
+      // reintenta, pero tampoco es culpa de la consulta: el 2026-12-08 su
+      // backend respondió 32 veces 500 (HTML de ~39 KB) en dos horas.
       const transient =
-        GATEWAY_ERRORS.has(validationRes.status) ||
+        validationRes.status >= 500 ||
         validationRes.status === 403 ||
         validationRes.status === 429;
       return {

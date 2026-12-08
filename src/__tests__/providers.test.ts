@@ -322,7 +322,7 @@ describe("mega móvil", () => {
       expect(result.isRegistered).toBeUndefined();
     });
 
-    it("un 500 no se reintenta", async () => {
+    it("un 500 no se reintenta y sale como 'no disponible'", async () => {
       proxyFetch
         .mockResolvedValueOnce(session)
         .mockResolvedValueOnce(htmlRes("<html>error</html>", false));
@@ -332,6 +332,22 @@ describe("mega móvil", () => {
       const result = await pending;
 
       expect(proxyFetch).toHaveBeenCalledTimes(2);
+      expect(result.temporaryUnavailable).toBe(true);
+      expect(result.error).toBeUndefined();
+      expect(result.isRegistered).toBeUndefined();
+    });
+
+    it("un 4xx distinto de 403/429 sigue siendo error", async () => {
+      proxyFetch
+        .mockResolvedValueOnce(session)
+        .mockResolvedValueOnce({ ...gateway(400), statusText: "Bad Request" });
+
+      const pending = lookupCURPInMegamovil(CURP);
+      await vi.runAllTimersAsync();
+      const result = await pending;
+
+      expect(proxyFetch).toHaveBeenCalledTimes(2);
+      expect(result.temporaryUnavailable).toBe(false);
       expect(result.error).toBeDefined();
     });
   });
