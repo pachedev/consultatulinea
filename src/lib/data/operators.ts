@@ -30,6 +30,10 @@ export function getOperatorDisplayStatus(
   return "unsupported";
 }
 
+// Las 7 marcas de la plataforma Freedompop comparten portal y bloqueo.
+const FREEDOMPOP_CAPTCHA =
+  "Su portal agregó un captcha el 3-dic-2026 que bloquea la consulta desde servidor. Consulta en su portal oficial.";
+
 export const OPERATORS: OperatorEntry[] = [
   { name: "2y2x", status: "supported" },
   { name: "Abafon", status: "supported" },
@@ -38,13 +42,29 @@ export const OPERATORS: OperatorEntry[] = [
   { name: "Abib", status: "supported" },
   { name: "Abix", status: "supported" },
   { name: "Addinteli", status: "supported" },
-  { name: "AhorroCel", status: "supported" },
+  {
+    name: "AhorroCel",
+    status: "paused",
+    reason: FREEDOMPOP_CAPTCHA,
+  },
   { name: "AI Telecomm", status: "supported" },
+  {
+    name: "Airbus",
+    status: "paused",
+    reason: "Requiere inicio de sesión.",
+  },
+  {
+    name: "Alestra móvil",
+    status: "paused",
+    reason: "Requiere inicio de sesión.",
+  },
   {
     name: "ALLCE",
     status: "paused",
     reason: "Recaptcha bloquea peticiones desde servidor.",
   },
+  // Cubierta por Red Altán como "ALLCE (Appcel)".
+  { name: "Appcel", status: "supported" },
   {
     name: "AT&T / Unefon / WIM",
     status: "paused",
@@ -60,6 +80,11 @@ export const OPERATORS: OperatorEntry[] = [
     reason:
       "Es una marca de AT&T, cuya consulta está en pausa. Consulta en su portal oficial.",
   },
+  {
+    name: "Bee Móvil",
+    status: "pending",
+    reason: "No integrado todavía. Consulta en su portal oficial.",
+  },
   { name: "Beneleit Móvil", status: "supported" },
   {
     name: "Bestel",
@@ -68,11 +93,31 @@ export const OPERATORS: OperatorEntry[] = [
   },
   { name: "BienCel", status: "supported" },
   { name: "Bigcel", status: "supported" },
+  {
+    name: "BlackFon",
+    status: "paused",
+    reason: "Su consulta en línea no responde. Consulta en su portal oficial.",
+  },
   { name: "Bnext", status: "supported" },
   { name: "Bromovil", status: "supported" },
+  {
+    name: "BuenoCell",
+    status: "paused",
+    reason: "Captcha bloquea peticiones desde servidor.",
+  },
   { name: "Cablecom", status: "paused", reason: "Requiere inicio de sesión." },
+  {
+    name: "Celsfi",
+    status: "paused",
+    reason:
+      "reCAPTCHA y verificación de identidad bloquean peticiones desde servidor.",
+  },
   { name: "CFE", status: "supported" },
-  { name: "Chedraui Móvil", status: "supported" },
+  {
+    name: "Chedraui Móvil",
+    status: "paused",
+    reason: FREEDOMPOP_CAPTCHA,
+  },
   { name: "Chip Macropay", status: "supported" },
   { name: "Chuliphone", status: "supported" },
   { name: "Conec-Rural", status: "supported" },
@@ -86,11 +131,18 @@ export const OPERATORS: OperatorEntry[] = [
     reason: "Recaptcha bloquea peticiones desde servidor.",
   },
   {
+    name: "Dalefon/Internet para el Bienestar",
+    status: "paused",
+    reason: "Recaptcha bloquea peticiones desde servidor.",
+  },
+  {
     name: "Dialo",
     status: "paused",
     reason:
       "Su servicio de consulta dejó de estar disponible. Consulta en su portal oficial.",
   },
+  // Su portal manda al RNU de Altán; se consulta vía Red Altán.
+  { name: "Diré Movil", status: "supported" },
   { name: "Diri Móvil", status: "supported" },
   { name: "Dua", status: "supported" },
   { name: "ENI Networks", status: "supported" },
@@ -99,21 +151,45 @@ export const OPERATORS: OperatorEntry[] = [
   { name: "Fibracell", status: "supported" },
   { name: "Flash Mobile", status: "supported" },
   { name: "FRC Mobile", status: "supported" },
-  { name: "Freedompop", status: "supported" },
+  {
+    name: "Freedompop",
+    status: "paused",
+    reason: FREEDOMPOP_CAPTCHA,
+  },
+  {
+    name: "Fusion-T",
+    status: "paused",
+    reason: "Solo consulta por número con código SMS.",
+  },
   { name: "Gamers", status: "supported" },
   { name: "Gane", status: "supported" },
   { name: "Glovo Telecom", status: "supported" },
   { name: "Gmovil", status: "supported" },
+  {
+    name: "Grupo Bitelit",
+    status: "paused",
+    reason: "Turnstile bloquea peticiones desde servidor.",
+  },
   { name: "Grupo Inten", status: "supported" },
   { name: "Hashtag", status: "supported" },
   { name: "Hicel", status: "supported" },
   { name: "I AM Abundance", status: "supported" },
   { name: "IENTC", status: "supported" },
+  {
+    name: "Infynit",
+    status: "paused",
+    reason: "Captcha bloquea peticiones desde servidor.",
+  },
   { name: "Inphonity", status: "supported" },
   { name: "Interlinked", status: "supported" },
   { name: "Inxel", status: "supported" },
   { name: "Iusatel", status: "supported" },
   { name: "Izzi", status: "paused", reason: "Requiere inicio de sesión." },
+  {
+    name: "Jamachulel Móvil",
+    status: "pending",
+    reason: "No integrado todavía. Consulta en su portal oficial.",
+  },
   { name: "JRmovil", status: "supported" },
   { name: "Likephone", status: "supported" },
   // Solo la cubría TalentoNet, deshabilitado en el route (igual que Newww y
@@ -164,17 +240,35 @@ export const OPERATORS: OperatorEntry[] = [
   { name: "Ocean Móvil", status: "supported" },
   { name: "On-Link", status: "supported" },
   { name: "Orange", status: "supported" },
-  { name: "OUI", status: "supported" },
+  {
+    name: "OUI",
+    status: "paused",
+    reason: FREEDOMPOP_CAPTCHA,
+  },
   { name: "Othisi Mobile", status: "supported" },
   {
     name: "Oxio",
     status: "paused",
     reason: "Recaptcha bloquea peticiones desde servidor.",
   },
-  { name: "OXXO CEL", status: "supported" },
+  {
+    name: "OXXO CEL",
+    status: "paused",
+    reason: FREEDOMPOP_CAPTCHA,
+  },
   { name: "Pagacel", status: "supported" },
+  {
+    name: "Pandamovil",
+    status: "paused",
+    reason: "Captcha bloquea peticiones desde servidor.",
+  },
   { name: "PilloFon", status: "supported" },
   { name: "Playcell", status: "supported" },
+  {
+    name: "Por Amor a Puebla Conecta",
+    status: "pending",
+    reason: "No integrado todavía. Consulta en su portal oficial.",
+  },
   {
     name: "Red Aguila",
     status: "paused",
@@ -182,17 +276,19 @@ export const OPERATORS: OperatorEntry[] = [
   },
   { name: "Red Blak", status: "supported" },
   { name: "Red Dog", status: "supported" },
-  // Tiene portal propio y ningún provider la consulta (2026-11-20).
-  {
-    name: "Red Potencia",
-    status: "paused",
-    reason:
-      "Aún no la consultamos en automático. Consulta en su portal oficial.",
-  },
+  // Su portal manda al RNU de Altán; se consulta vía Red Altán (2026-12-08).
+  { name: "Red Potencia", status: "supported" },
+  { name: "Red Potencia/Internet para el Bienestar", status: "supported" },
   {
     name: "Redphone",
     status: "paused",
     reason: "Recaptcha bloquea peticiones desde servidor.",
+  },
+  {
+    name: "Redphone Koonol",
+    status: "paused",
+    reason:
+      "Su portal de consulta no está disponible. Consulta el portal de Redphone.",
   },
   { name: "Redicoppel", status: "supported" },
   { name: "Redy Movil", status: "supported" },
@@ -236,7 +332,16 @@ export const OPERATORS: OperatorEntry[] = [
   { name: "Tuis", status: "supported" },
   { name: "TurboCel", status: "supported" },
   { name: "Turbored", status: "supported" },
-  { name: "Uber Cel", status: "supported" },
+  {
+    name: "Uber Cel",
+    status: "paused",
+    reason: FREEDOMPOP_CAPTCHA,
+  },
+  {
+    name: "Ubix",
+    status: "paused",
+    reason: "Solo atiende solicitudes manuales en su portal.",
+  },
   { name: "Ultracel", status: "supported" },
   { name: "Valor Telecomm", status: "supported" },
   { name: "Vasanta", status: "supported" },
@@ -259,13 +364,19 @@ export const OPERATORS: OperatorEntry[] = [
   },
   { name: "Wiki Katat", status: "supported" },
   { name: "Wimotelecom", status: "supported" },
+  // Usa el mismo endpoint que Mirlo; se consulta con su provider.
+  { name: "WOZ", status: "supported" },
   {
     name: "Yo mobile",
     status: "paused",
     reason:
       "Cloudflare Managed Challenge bloquea peticiones desde servidor. Consulta en mx.yomobile.com/consulta.",
   },
-  { name: "Yobi Telecom", status: "supported" },
+  {
+    name: "Yobi Telecom",
+    status: "paused",
+    reason: FREEDOMPOP_CAPTCHA,
+  },
   {
     name: "Yu Movil",
     status: "paused",

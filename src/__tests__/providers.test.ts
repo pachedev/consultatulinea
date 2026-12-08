@@ -112,6 +112,16 @@ describe("ACTIVE_LOOKUP_PROVIDERS", () => {
     );
     expect(source).not.toMatch(/^\s{4}provider: "AT&T"/m);
   });
+
+  // Desde 2026-12-03 su portal exige un captcha deslizante y la API responde
+  // 500 a todo: activo solo producía 7 tarjetas de error.
+  it("Freedompop sigue fuera del fan-out", () => {
+    const source = readFileSync(
+      join(process.cwd(), "src/app/api/lookup/route.ts"),
+      "utf8",
+    );
+    expect(source).not.toMatch(/^\s{4}provider: "Freedompop"/m);
+  });
 });
 
 describe("viasat", () => {
@@ -654,6 +664,15 @@ describe("mirlo", () => {
     proxyFetch.mockResolvedValueOnce(ok({ status: 200, data: { lineas: 1 } }));
 
     expect((await lookupCURPInMirlo(CURP)).isRegistered).toBe(true);
+  });
+
+  // WOZ comparte el endpoint: la respuesta no dice de qué marca es la línea.
+  it("incluye a WOZ como marca candidata", async () => {
+    proxyFetch.mockResolvedValueOnce(ok({ status: 200, data: { lineas: 1 } }));
+
+    const result = await lookupCURPInMirlo(CURP);
+
+    expect(result.possibleProviders).toEqual(["Mirlo", "WOZ"]);
   });
 });
 

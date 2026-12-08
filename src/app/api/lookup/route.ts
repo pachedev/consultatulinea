@@ -8,7 +8,6 @@ import {
   lookupCURPINMobig,
   lookupCURPInAltanMVNO,
   lookupCURPInBeneleit,
-  lookupCURPInFreedompop,
   lookupCURPInIENTC,
   lookupCURPInLogisticaACN,
   lookupCURPInMegamovil,
@@ -192,10 +191,15 @@ const providers: Array<{
   // Vinoc (MisLíneas fa86318) no se porta: desde el 2026-11-20 kyc.n3t.mx
   // exige reCAPTCHA Enterprise en cada llamada (header X-Recaptcha-Token) y
   // responde 403 ERR_KYC_BOT_CHECK sin él. operators.ts lo marca "paused".
-  {
-    provider: "Freedompop",
-    lookupFunction: lookupCURPInFreedompop,
-  },
+  // {
+  //   provider: "Freedompop",
+  //   lookupFunction: lookupCURPInFreedompop,
+  //   // Deshabilitado: la versión 2026.12.03.02 de vinculatulinea.com agregó
+  //   // un captcha deslizante y la API responde 500 a toda consulta desde
+  //   // servidor (verificado 2026-12-08). Sus 7 marcas quedan "paused" en
+  //   // operators.ts con enlace al portal. freedompop.ts se conserva (con el
+  //   // fix de reintentos) para reactivarlo si quitan el captcha.
+  // },
   // {
   //   provider: "Yo Mobile",
   //   lookupFunction: lookupCURPINYoMobile,

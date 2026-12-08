@@ -18,6 +18,8 @@ export const ALTAN_MVNO_PROVIDERS = [
   "CoolMobile",
   "Comunicaciones Green",
   "Conect2",
+  // Su portal de la CRT manda al RNU de Altán (2026-12-08).
+  "Diré Movil",
   "Diri Móvil",
   "ENI Networks",
   "Fangio Mobile",
@@ -48,6 +50,9 @@ export const ALTAN_MVNO_PROVIDERS = [
   "Playcell",
   "Red Blak",
   "Red Dog",
+  // Su portal manda a rnu.altanredes.com/redpotencia (2026-12-08).
+  "Red Potencia",
+  "Red Potencia/Internet para el Bienestar",
   "Redicoppel",
   "Retemex",
   "RETESEC",

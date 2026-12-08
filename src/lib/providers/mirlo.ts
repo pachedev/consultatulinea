@@ -5,6 +5,11 @@ import type { LineResult } from "@/types";
 
 const TIMEOUT_MS = 12_000;
 
+// WOZ usa el mismo endpoint de Mirlo (verificado 2026-12-08): la respuesta no
+// distingue la marca, así que una línea encontrada se muestra con ambas como
+// candidatas y "sin registro" aplica a las dos.
+export const MIRLO_PROVIDERS = ["Mirlo", "WOZ"];
+
 export async function lookupCURPInMirlo(curp: string): Promise<LineResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -47,7 +52,12 @@ export async function lookupCURPInMirlo(curp: string): Promise<LineResult> {
       data.status === 404 &&
       data.message === "No se encontró titular con el CURP proporcionado"
     ) {
-      return { company: "Mirlo", lines: [], isRegistered: false };
+      return {
+        company: "Mirlo",
+        lines: [],
+        isRegistered: false,
+        possibleProviders: MIRLO_PROVIDERS,
+      };
     }
 
     // Espejo exacto del falso positivo que upstream arregló en Sorcel: antes,
@@ -65,6 +75,7 @@ export async function lookupCURPInMirlo(curp: string): Promise<LineResult> {
       company: "Mirlo",
       lines: [],
       isRegistered: true,
+      possibleProviders: MIRLO_PROVIDERS,
     };
   } catch (err) {
     console.error(
