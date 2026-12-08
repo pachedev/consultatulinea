@@ -1,4 +1,5 @@
 export * from "./abib";
+export * from "./absoluteteck";
 export * from "./altanredes/mvno";
 export * from "./att";
 export * from "./beneleit";

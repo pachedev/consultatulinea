@@ -9,12 +9,15 @@ import {
   lookupCURPInAltanMVNO,
   lookupCURPInBeeMovil,
   lookupCURPInBeneleit,
+  lookupCURPInFreedompop,
   lookupCURPInIENTC,
+  lookupCURPInJamachulel,
   lookupCURPInLinkMovil,
   lookupCURPInLogisticaACN,
   lookupCURPInMegamovil,
   lookupCURPInMirlo,
   lookupCURPInNewww,
+  lookupCURPInPorAmorAPuebla,
   lookupCURPInRedAguila,
   lookupCURPInTelcel,
   lookupCURPInViasat,
@@ -203,15 +206,24 @@ const providers: Array<{
   // Vinoc (MisLíneas fa86318) no se porta: desde el 2026-11-20 kyc.n3t.mx
   // exige reCAPTCHA Enterprise en cada llamada (header X-Recaptcha-Token) y
   // responde 403 ERR_KYC_BOT_CHECK sin él. operators.ts lo marca "paused".
-  // {
-  //   provider: "Freedompop",
-  //   lookupFunction: lookupCURPInFreedompop,
-  //   // Deshabilitado: la versión 2026.12.03.02 de vinculatulinea.com agregó
-  //   // un captcha deslizante y la API responde 500 a toda consulta desde
-  //   // servidor (verificado 2026-12-08). Sus 7 marcas quedan "paused" en
-  //   // operators.ts con enlace al portal. freedompop.ts se conserva (con el
-  //   // fix de reintentos) para reactivarlo si quitan el captcha.
-  // },
+  // Reactivado el 2026-12-08 tras cifrar el `processid` (ver freedompop.ts).
+  // En prueba en prod: si vuelve a fallar, comentar este bloque y pausar sus
+  // 7 marcas en operators.ts.
+  {
+    provider: "Freedompop",
+    lookupFunction: lookupCURPInFreedompop,
+  },
+  // Absoluteteck, directo (2026-12-08). En prueba en prod: su portal pone
+  // Turnstile en el navegador y el endpoint no lo exige; si empiezan a
+  // exigirlo, comentar estas dos entradas y pausar las marcas.
+  {
+    provider: "Jamachulel Móvil",
+    lookupFunction: lookupCURPInJamachulel,
+  },
+  {
+    provider: "Por Amor a Puebla Conecta",
+    lookupFunction: lookupCURPInPorAmorAPuebla,
+  },
   // {
   //   provider: "Yo Mobile",
   //   lookupFunction: lookupCURPINYoMobile,

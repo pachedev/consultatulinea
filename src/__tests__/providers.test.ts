@@ -3,6 +3,10 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACTIVE_LOOKUP_PROVIDERS } from "@/lib/data/content";
 import { lookupCURPInABIB } from "@/lib/providers/abib";
+import {
+  lookupCURPInJamachulel,
+  lookupCURPInPorAmorAPuebla,
+} from "@/lib/providers/absoluteteck";
 import { lookupCURPInDialo } from "@/lib/providers/dialo";
 import {
   FREEDOMPOP_PROVIDERS,
@@ -116,16 +120,6 @@ describe("ACTIVE_LOOKUP_PROVIDERS", () => {
       "utf8",
     );
     expect(source).not.toMatch(/^\s{4}provider: "AT&T"/m);
-  });
-
-  // Desde 2026-12-03 su portal exige un captcha deslizante y la API responde
-  // 500 a todo: activo solo producía 7 tarjetas de error.
-  it("Freedompop sigue fuera del fan-out", () => {
-    const source = readFileSync(
-      join(process.cwd(), "src/app/api/lookup/route.ts"),
-      "utf8",
-    );
-    expect(source).not.toMatch(/^\s{4}provider: "Freedompop"/m);
   });
 });
 
@@ -858,6 +852,61 @@ describe("freedompop", () => {
   };
   const EXTERNAL_ERROR = { responseCode: 3, responseMessage: "x" };
 
+  // Respuesta real con la CURP de prueba desde la versión 2026.12.03.02.
+  const NO_INFO = {
+    responseCode: 8,
+    responseMessage:
+      "No hay información disponible para el número ingresado. Por favor, intente más tarde.",
+    details: null,
+  };
+
+  it("manda el processid cifrado (OMV + 15 dígitos)", async () => {
+    const { createDecipheriv } = await import("node:crypto");
+    proxyFetch.mockResolvedValue(
+      res({ ok: false, status: 403, json: NO_INFO }),
+    );
+
+    await lookupCURPInFreedompop(CURP);
+
+    const headers = proxyFetch.mock.calls[0][1].headers as Record<
+      string,
+      string
+    >;
+    const key = Buffer.from("key_t3lcel_prod".padEnd(16, "\0"), "utf8");
+    const decipher = createDecipheriv("aes-128-ecb", key, null);
+    const processId = Buffer.concat([
+      decipher.update(Buffer.from(headers.processid, "base64")),
+      decipher.final(),
+    ]).toString();
+    expect(processId).toMatch(/^OMV\d{15}$/);
+  });
+
+  it("reporta sin registro con el 403 responseCode 8", async () => {
+    proxyFetch.mockResolvedValue(
+      res({ ok: false, status: 403, json: NO_INFO }),
+    );
+
+    const results = await lookupCURPInFreedompop(CURP);
+
+    expect(proxyFetch).toHaveBeenCalledTimes(1);
+    expect(results.every((r) => r.isRegistered === false)).toBe(true);
+  });
+
+  it("no afirma 'sin registro' ante otro 403", async () => {
+    proxyFetch.mockResolvedValue(
+      res({
+        ok: false,
+        status: 403,
+        json: { responseCode: 8, responseMessage: "Otro" },
+      }),
+    );
+
+    const results = await lookupCURPInFreedompop(CURP);
+
+    expect(results.every((r) => r.isRegistered === undefined)).toBe(true);
+    expect(results.every((r) => r.error)).toBe(true);
+  });
+
   it("no reintenta un HTTP 500", async () => {
     proxyFetch.mockResolvedValue(
       res({ ok: false, status: 500, json: SERVER_ERROR }),
@@ -926,5 +975,64 @@ describe("freedompop", () => {
     expect(proxyFetch).toHaveBeenCalledTimes(1);
     expect(results).toHaveLength(FREEDOMPOP_PROVIDERS.length);
     expect(results.every((r) => r.isRegistered === false)).toBe(true);
+  });
+});
+
+describe("absoluteteck", () => {
+  beforeEach(() => proxyFetch.mockReset());
+
+  it("reporta sin registro con records vacío y va directo, sin proxy", async () => {
+    const fetchMock = mockFetch({
+      message: "Operación exitosa",
+      records: [],
+      debug: { totalRecords: 0 },
+    });
+
+    const result = await lookupCURPInJamachulel(CURP);
+
+    expect(result).toMatchObject({
+      company: "Jamachulel Móvil",
+      isRegistered: false,
+    });
+    expect(String(fetchMock.mock.calls[0][0])).toContain(
+      "www.jamachulelmovil.com/api/consulta-vinculacion?curp=",
+    );
+    expect(proxyFetch).not.toHaveBeenCalled();
+  });
+
+  it("enmascara las líneas de records", async () => {
+    const fetchMock = mockFetch({
+      message: "Operación exitosa",
+      records: [{ folio: "F1", linea: "5500001234" }],
+    });
+
+    const result = await lookupCURPInPorAmorAPuebla(CURP);
+
+    expect(String(fetchMock.mock.calls[0][0])).toContain(
+      "www.poramorapueblaconecta.com",
+    );
+    expect(result.isRegistered).toBe(true);
+    expect(result.lines).toEqual(["******1234"]);
+  });
+
+  it("no afirma registro con un 200 sin records", async () => {
+    mockFetch({ message: "Operación exitosa" });
+
+    const result = await lookupCURPInJamachulel(CURP);
+
+    expect(result.isRegistered).toBeUndefined();
+    expect(result.temporaryUnavailable).toBe(true);
+  });
+
+  it("reporta error ante un 400", async () => {
+    mockFetch(
+      { message: "La CURP proporcionada no es válida" },
+      { ok: false, status: 400 },
+    );
+
+    const result = await lookupCURPInJamachulel(CURP);
+
+    expect(result.error).toBeDefined();
+    expect(result.isRegistered).toBeUndefined();
   });
 });

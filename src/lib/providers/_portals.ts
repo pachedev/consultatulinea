@@ -26,6 +26,8 @@ export const PROVIDER_PORTALS: Record<string, string> = {
   Sorcel: CONSULTA_URLS.Sorcel,
   "Nextor Movil": CONSULTA_URLS["Nextor Movil"],
   "Bee Móvil": CONSULTA_URLS["Bee Móvil"],
+  "Jamachulel Móvil": CONSULTA_URLS["Jamachulel Móvil"],
+  "Por Amor a Puebla Conecta": CONSULTA_URLS["Por Amor a Puebla Conecta"],
   "Link Móvil": CONSULTA_URLS["Link Móvil"],
   Newww: CONSULTA_URLS.Newww,
   "Red Aguila": CONSULTA_URLS["Red Aguila"],

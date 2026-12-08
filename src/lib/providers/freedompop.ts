@@ -16,22 +16,32 @@ export const FREEDOMPOP_PROVIDERS = [
   "Yobi Telecom",
 ];
 
-function encryptCURP(curp: string): string {
+function encrypt(text: string): string {
   const key = Buffer.from(SECRET_KEY.substring(0, 16).padEnd(16, "\0"), "utf8");
   const cipher = createCipheriv("aes-128-ecb", key, null);
   cipher.setAutoPadding(true);
   const encrypted = Buffer.concat([
-    cipher.update(curp, "utf8"),
+    cipher.update(text, "utf8"),
     cipher.final(),
   ]);
   return encrypted.toString("base64");
 }
 
+// Desde la versión 2026.12.03.02 del portal, el `processid` va cifrado con la
+// misma clave que la CURP. En claro, la API responde 500 `responseCode: 5` a
+// todo: ese era el error de prod (verificado 2026-12-08). El captcha deslizante
+// que agregó esa versión solo se aplica en el navegador.
 function generateProcessId(): string {
   let id = "";
   for (let i = 0; i < 15; i++) id += Math.floor(Math.random() * 10).toString();
-  return `OMV${id}`;
+  return encrypt(`OMV${id}`);
 }
+
+// Sin líneas, la API ahora responde HTTP 403 con este código (antes era 200
+// `responseCode: 0` con `subscription` vacía). Solo el código y el texto
+// conocidos significan "sin registro"; otro 403 sigue siendo un fallo.
+const NO_INFO_CODE = 8;
+const NO_INFO_MESSAGE = "No hay información disponible";
 
 const MAX_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 500;
@@ -84,6 +94,14 @@ async function fetchSubscriptions(encryptedCURP: string): Promise<FetchResult> {
     unknown
   > | null;
 
+  if (
+    data?.responseCode === NO_INFO_CODE &&
+    typeof data.responseMessage === "string" &&
+    data.responseMessage.startsWith(NO_INFO_MESSAGE)
+  ) {
+    return { ok: true, data };
+  }
+
   if (!response.ok) {
     console.error(
       `[freedompop] HTTP ${response.status} — body:`,
@@ -124,7 +142,7 @@ const BRAND_MAP: Record<string, string> = {
 export async function lookupCURPInFreedompop(
   curp: string,
 ): Promise<LineResult[]> {
-  const encryptedCURP = encryptCURP(curp);
+  const encryptedCURP = encrypt(curp);
 
   let result = await fetchSubscriptions(encryptedCURP);
   for (
@@ -149,9 +167,10 @@ export async function lookupCURPInFreedompop(
   const data = result.data;
 
   if (
-    data.responseCode === 0 &&
-    Array.isArray(data.subscription) &&
-    data.subscription.length === 0
+    data.responseCode === NO_INFO_CODE ||
+    (data.responseCode === 0 &&
+      Array.isArray(data.subscription) &&
+      data.subscription.length === 0)
   ) {
     return FREEDOMPOP_PROVIDERS.map((company) => ({
       company,

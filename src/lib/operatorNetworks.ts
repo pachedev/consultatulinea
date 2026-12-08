@@ -1,5 +1,6 @@
 // SOLO SERVIDOR: importa las listas de los providers, que usan node:crypto.
 // No importar desde componentes cliente; pasar el resultado como dato.
+import { ABSOLUTETECK_PROVIDERS } from "@/lib/providers/absoluteteck";
 import { ALTAN_MVNO_PROVIDERS } from "@/lib/providers/altanredes/mvno";
 import { FREEDOMPOP_PROVIDERS } from "@/lib/providers/freedompop";
 import { LOGISTICA_ACN_PROVIDERS } from "@/lib/providers/logisticaacn/mvno";
@@ -24,6 +25,7 @@ const OWN_LOOKUP = [
   "MoBig",
   "Mega Móvil",
   ...TALENTONET_PROVIDERS,
+  ...ABSOLUTETECK_PROVIDERS,
 ];
 
 const norm = (s: string) =>
