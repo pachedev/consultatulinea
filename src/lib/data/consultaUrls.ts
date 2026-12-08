@@ -3,11 +3,13 @@
 // telefónicas). Huecos completados con el listado comunitario de MisLíneas.
 // Estas son las páginas DIRECTAS para consultar el estatus, no el sitio
 // principal del proveedor.
+//
+// Última comparación contra el portal CRT: 2026-12-08 (docs/crt-portales.md).
 
 export const CONSULTA_URLS: Record<string, string> = {
   "2y2x": "https://rnu.altanredes.com/consulta",
   Abafon: "https://rnu.altanredes.com/consulta",
-  Abib: "https://abib.com.mx/#/vinculatulinea",
+  Abib: "https://rnu.altanredes.com/consulta",
   Abix: "https://rnu.altanredes.com/consulta",
   Addinteli: "https://rnu.altanredes.com/consulta",
   AhorroCel: "https://vinculatulinea.com/Ahorrocel",
@@ -29,7 +31,7 @@ export const CONSULTA_URLS: Record<string, string> = {
   CoolMobile: "https://rnu.altanredes.com/consulta",
   Dalefon: "https://www.dalefon.mx/vinculatulinea",
   Dialo: "https://dialo.mx/vinculatulinea",
-  "Diri Móvil": "https://rnu.altanredes.com/consulta",
+  "Diri Móvil": "https://vinculacion.diri.mx/consulta-vinculacion/",
   Dua: "https://consulta.logisticaacn.mx",
   "ENI Networks": "https://rnu.altanredes.com/consulta",
   "Fangio Mobile": "https://rnu.altanredes.com/consulta",
@@ -47,7 +49,7 @@ export const CONSULTA_URLS: Record<string, string> = {
   "I AM Abundance": "https://rnu.altanredes.com/consulta",
   IENTC: "https://movilidad.ientc.net/vinculatulinea",
   Interlinked: "https://rnu.altanredes.com/consulta",
-  Inxel: "https://rnu.altanredes.com/consulta",
+  Inxel: "https://inxel.mx/consulta-vinculacion",
   Iusatel: "https://rnu.altanredes.com/consulta",
   Izzi: "https://www.izzi.mx/login",
   "Kolors Mobile": "https://rnu.altanredes.com/consulta",
@@ -72,14 +74,14 @@ export const CONSULTA_URLS: Record<string, string> = {
   OUI: "https://vinculatulinea.com/oui/welcome",
   Oxio: "https://verificar.oxiomobile.com/consultatuslineas",
   "OXXO CEL": "https://vinculatulinea.com/Oxxocel",
-  PilloFon: "https://rnu.altanredes.com/consulta",
+  PilloFon: "https://vinculacion.pillofon.mx/consulta-vinculacion/",
   Playcell: "https://rnu.altanredes.com/consulta",
   "Red Aguila": "https://consultavinculacion.redaguila.com.mx",
   "Red Blak": "https://rnu.altanredes.com/consulta",
   "Red Dog": "https://rnu.altanredes.com/consulta",
   "Red Potencia": "https://redpotencia.net/lineasvinculadas",
   Redicoppel: "https://rnu.altanredes.com/consulta",
-  Redphone: "https://redphone.vinculacion.koonolmexico.com/consulta",
+  Redphone: "https://vinculacion.redphone.com.mx/consulta",
   Retemex: "https://rnu.altanredes.com/consulta",
   RETESEC: "https://rnu.altanredes.com/consulta",
   Rincel: "https://rnu.altanredes.com/consulta",
@@ -98,7 +100,7 @@ export const CONSULTA_URLS: Record<string, string> = {
   "TIC-OMV": "https://rnu.altanredes.com/consulta",
   Tokamóvil: "https://tokamovil.mx/cumplimiento/consulta-vinculacion",
   Tuis: "https://rnu.altanredes.com/consulta",
-  TurboCel: "https://rnu.altanredes.com/consulta",
+  TurboCel: "https://vinculacion.turbocel.mx/consulta-vinculacion/",
   Turbored: "https://rnu.altanredes.com/consulta",
   "Uber Cel": "https://vinculatulinea.com/Ubercel",
   Ultracel: "https://rnu.altanredes.com/consulta",
@@ -114,7 +116,7 @@ export const CONSULTA_URLS: Record<string, string> = {
   "Yobi Telecom": "https://vinculatulinea.com/YobiTelecom",
   "Yu Movil": "https://www.yumovil.com.mx/login",
   Viasat: "https://viasatprepago.com.mx/vinculatulinea/",
-  Vinoc: "https://kyc.n3t.mx/",
+  Vinoc: "https://kyc.n3t.mx/?lang=es&tab=consulta",
   // Marcas de Red Altán agregadas el 2026-11-20 (MisLíneas 859d646).
   "Axios Mobile": "https://rnu.altanredes.com/consulta",
   Bnext: "https://rnu.altanredes.com/consulta",

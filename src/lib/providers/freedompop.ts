@@ -35,6 +35,10 @@ function generateProcessId(): string {
 
 const MAX_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 500;
+// Solo se reintenta lo que el propio endpoint marca como fallo externo
+// (`responseCode: 3`). Una respuesta HTTP 4xx/5xx de vinculatulinea.com ha sido
+// persistente (500 `responseCode: 5` el 2026-12-08, igual directo y por proxy):
+// reintentarla solo sumaba ~5 s por consulta (1.5 s de espera + 2 viajes).
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -42,7 +46,7 @@ function sleep(ms: number): Promise<void> {
 
 type FetchResult =
   | { ok: true; data: Record<string, unknown> }
-  | { ok: false; transient: boolean; status?: number };
+  | { ok: false; transient: boolean; retryable: boolean; status?: number };
 
 async function fetchSubscriptions(encryptedCURP: string): Promise<FetchResult> {
   const url =
@@ -85,17 +89,22 @@ async function fetchSubscriptions(encryptedCURP: string): Promise<FetchResult> {
       `[freedompop] HTTP ${response.status} — body:`,
       describeShape(data),
     );
-    return { ok: false, transient: true, status: response.status };
+    return {
+      ok: false,
+      transient: true,
+      retryable: false,
+      status: response.status,
+    };
   }
 
   if (!data) {
     console.error("[freedompop] Empty or invalid JSON response");
-    return { ok: false, transient: false };
+    return { ok: false, transient: false, retryable: false };
   }
 
   if (data.responseCode === 3) {
     console.error("[freedompop] External service error:", data.responseMessage);
-    return { ok: false, transient: true };
+    return { ok: false, transient: true, retryable: true };
   }
 
   return { ok: true, data };
@@ -120,7 +129,7 @@ export async function lookupCURPInFreedompop(
   let result = await fetchSubscriptions(encryptedCURP);
   for (
     let attempt = 1;
-    !result.ok && result.transient && attempt < MAX_ATTEMPTS;
+    !result.ok && result.retryable && attempt < MAX_ATTEMPTS;
     attempt++
   ) {
     await sleep(RETRY_DELAY_MS * attempt);

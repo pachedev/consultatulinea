@@ -13,7 +13,8 @@ export const PROVIDER_PORTALS: Record<string, string> = {
   "AT&T": "https://www.att.com.mx/controlpersonal/",
   Telcel: "https://registro.telcel.com/vinculatulinea/",
   "Mega Móvil": "https://consultavinculacion.megamovil.mx/",
-  Freedompop: "https://vinculatulinea.com/",
+  // Enlace del portal CRT (2026-12-08); la raíz del dominio no es de Freedompop.
+  Freedompop: "https://vinculatulinea.com/Freedompop",
   // URLs verificadas contra el portal del CRT el 2026-08-13. Las anteriores
   // (miespacio.weex.mx, yomobile.mx) ya no tienen consulta de líneas.
   Weex: "https://weex.mx/consultalineas.html",

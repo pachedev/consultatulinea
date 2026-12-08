@@ -4,6 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACTIVE_LOOKUP_PROVIDERS } from "@/lib/data/content";
 import { lookupCURPInABIB } from "@/lib/providers/abib";
 import { lookupCURPInDialo } from "@/lib/providers/dialo";
+import {
+  FREEDOMPOP_PROVIDERS,
+  lookupCURPInFreedompop,
+} from "@/lib/providers/freedompop";
 import { lookupCURPInMegamovil } from "@/lib/providers/megamovil";
 import { lookupCURPInMirlo } from "@/lib/providers/mirlo";
 import { lookupCURPINNextorMovil } from "@/lib/providers/nextor-movil";
@@ -298,22 +302,35 @@ describe("mega móvil", () => {
 });
 
 describe("virgin mobile", () => {
-  it("consulta el host nuevo (mi.virginmobile.mx)", async () => {
-    const fetchMock = mockFetch({
-      success: true,
-      data: { id_documento: CURP, lineas: [], total_lineas: 0 },
-    });
+  // Sale por `residentialFetch` (Cloudflare bloquea la IP de datacenter), que
+  // el mock de arriba redirige a `proxyFetch`.
+  beforeEach(() => proxyFetch.mockReset());
+
+  it("consulta el host nuevo (mi.virginmobile.mx) por el proxy", async () => {
+    const globalFetch = vi.fn();
+    vi.stubGlobal("fetch", globalFetch);
+    proxyFetch.mockResolvedValue(
+      res({
+        json: {
+          success: true,
+          data: { id_documento: CURP, lineas: [], total_lineas: 0 },
+        },
+      }),
+    );
 
     const result = await loookupCURPInVirginMobile(CURP);
 
-    expect(fetchMock.mock.calls[0][0]).toBe(
+    expect(proxyFetch.mock.calls[0][0]).toBe(
       "https://mi.virginmobile.mx/api/v1/public/consulta-linea/findMsisdn",
     );
+    expect(globalFetch).not.toHaveBeenCalled();
     expect(result.isRegistered).toBe(false);
   });
 
   it("no truena si la respuesta viene sin data", async () => {
-    mockFetch({ success: false, message: "en mantenimiento" });
+    proxyFetch.mockResolvedValue(
+      res({ json: { success: false, message: "en mantenimiento" } }),
+    );
 
     const result = await loookupCURPInVirginMobile(CURP);
 
@@ -322,15 +339,29 @@ describe("virgin mobile", () => {
   });
 
   it("devuelve las líneas cuando hay registro", async () => {
-    mockFetch({
-      success: true,
-      data: { id_documento: CURP, lineas: ["******4567"], total_lineas: 1 },
-    });
+    proxyFetch.mockResolvedValue(
+      res({
+        json: {
+          success: true,
+          data: { id_documento: CURP, lineas: ["******4567"], total_lineas: 1 },
+        },
+      }),
+    );
 
     const result = await loookupCURPInVirginMobile(CURP);
 
     expect(result.isRegistered).toBe(true);
     expect(result.lines).toEqual(["******4567"]);
+  });
+
+  it("un 403 de Cloudflare queda como no disponible", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    proxyFetch.mockResolvedValue(res({ ok: false, status: 403 }));
+
+    const result = await loookupCURPInVirginMobile(CURP);
+
+    expect(result.temporaryUnavailable).toBe(true);
+    expect(result.error).toBeUndefined();
   });
 });
 
@@ -720,5 +751,94 @@ describe("MoBig — formas de respuesta", () => {
     const result = await lookupCURPINMobig(CURP);
     expect(result.isRegistered).toBeUndefined();
     expect(result.temporaryUnavailable).toBe(true);
+  });
+});
+
+// ── Freedompop: qué se reintenta (2026-12-08) ───────────────────────────────
+// Sale por `residentialFetch`, que el mock de arriba redirige a `proxyFetch`.
+// Un HTTP 4xx/5xx de vinculatulinea.com ha sido persistente: no se reintenta.
+// Solo `responseCode: 3` (fallo externo que el propio endpoint declara).
+describe("freedompop", () => {
+  beforeEach(() => {
+    proxyFetch.mockReset();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const SERVER_ERROR = {
+    responseCode: 5,
+    responseMessage: "Internal Server Error",
+    details: null,
+  };
+  const EXTERNAL_ERROR = { responseCode: 3, responseMessage: "x" };
+
+  it("no reintenta un HTTP 500", async () => {
+    proxyFetch.mockResolvedValue(
+      res({ ok: false, status: 500, json: SERVER_ERROR }),
+    );
+
+    const results = await lookupCURPInFreedompop(CURP);
+
+    expect(proxyFetch).toHaveBeenCalledTimes(1);
+    expect(results).toHaveLength(FREEDOMPOP_PROVIDERS.length);
+    expect(results.every((r) => r.error)).toBe(true);
+  });
+
+  it("no reintenta un HTTP 503", async () => {
+    proxyFetch.mockResolvedValue(res({ ok: false, status: 503, json: null }));
+
+    await lookupCURPInFreedompop(CURP);
+
+    expect(proxyFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("reintenta hasta 3 veces con responseCode 3", async () => {
+    vi.useFakeTimers();
+    proxyFetch.mockResolvedValue(res({ json: EXTERNAL_ERROR }));
+
+    const pending = lookupCURPInFreedompop(CURP);
+    await vi.runAllTimersAsync();
+    const results = await pending;
+
+    expect(proxyFetch).toHaveBeenCalledTimes(3);
+    expect(results.every((r) => r.error)).toBe(true);
+  });
+
+  it("se recupera si el reintento de responseCode 3 responde bien", async () => {
+    vi.useFakeTimers();
+    proxyFetch
+      .mockResolvedValueOnce(res({ json: EXTERNAL_ERROR }))
+      .mockResolvedValueOnce(
+        res({
+          json: {
+            responseCode: 0,
+            subscription: [
+              { descripcion: "Número OXXO CEL:", msisdn: "0000001234" },
+            ],
+          },
+        }),
+      );
+
+    const pending = lookupCURPInFreedompop(CURP);
+    await vi.runAllTimersAsync();
+    const results = await pending;
+
+    expect(proxyFetch).toHaveBeenCalledTimes(2);
+    expect(results.find((r) => r.company === "OXXO CEL")).toMatchObject({
+      isRegistered: true,
+      lines: ["******1234"],
+    });
+  });
+
+  it("200 sin suscripciones es sin registro para las 7 marcas", async () => {
+    proxyFetch.mockResolvedValue(
+      res({ json: { responseCode: 0, subscription: [] } }),
+    );
+
+    const results = await lookupCURPInFreedompop(CURP);
+
+    expect(proxyFetch).toHaveBeenCalledTimes(1);
+    expect(results).toHaveLength(FREEDOMPOP_PROVIDERS.length);
+    expect(results.every((r) => r.isRegistered === false)).toBe(true);
   });
 });
