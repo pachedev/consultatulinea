@@ -21,7 +21,7 @@ export const LFPDPPP_URL =
 // que la barra de progreso avance sobre algo real; antes dividía entre
 // TOTAL_PROVIDERS y se congelaba al ~19%. Mantener sincronizado con el array
 // `providers` de src/app/api/lookup/route.ts (hay un test que lo verifica).
-export const ACTIVE_LOOKUP_PROVIDERS = 11;
+export const ACTIVE_LOOKUP_PROVIDERS = 15;
 
 export const QUERY_TIMEOUT_MS = 15000;
 

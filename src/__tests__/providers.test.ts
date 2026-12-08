@@ -12,7 +12,12 @@ import { lookupCURPInMegamovil } from "@/lib/providers/megamovil";
 import { lookupCURPInMirlo } from "@/lib/providers/mirlo";
 import { lookupCURPINNextorMovil } from "@/lib/providers/nextor-movil";
 import { lookupCURPInSorcel } from "@/lib/providers/sorcel";
-import { loookupCURPInTalentoNetMVNO } from "@/lib/providers/talentonet/mvno";
+import {
+  lookupCURPInBeeMovil,
+  lookupCURPInLinkMovil,
+  lookupCURPInNewww,
+  lookupCURPInRedAguila,
+} from "@/lib/providers/talentonet/mvno";
 import { lookupCURPInViasat } from "@/lib/providers/viasat";
 import { loookupCURPInVirginMobile } from "@/lib/providers/virgin-mobile";
 import { loookupCURPINWeeex } from "@/lib/providers/weex";
@@ -547,50 +552,112 @@ describe("nextor movil", () => {
 describe("talentonet", () => {
   beforeEach(() => proxyFetch.mockReset());
 
-  it("reporta sin registro sólo con el mensaje esperado en el 404", async () => {
-    proxyFetch.mockResolvedValueOnce(
-      res({
-        ok: false,
-        status: 404,
-        json: { msg: "No se encontraron registros para esta CURP." },
-      }),
+  const NOT_FOUND = {
+    code: 404,
+    msg: "No se encontraron registros para esta CURP.",
+    data: [],
+  };
+
+  it("reporta sin registro con el 404 conocido y va directo, sin proxy", async () => {
+    const fetchMock = mockFetch(NOT_FOUND, { ok: false, status: 404 });
+
+    const result = await lookupCURPInBeeMovil(CURP);
+
+    expect(result).toMatchObject({ company: "Bee Móvil", isRegistered: false });
+    expect(String(fetchMock.mock.calls[0][0])).toContain(
+      "core.talentonet.com/api/core/consulta_lineas_vinculacion",
     );
+    expect(String(fetchMock.mock.calls[0][0])).toContain("brand=BEE_MOVIL");
+    expect(proxyFetch).not.toHaveBeenCalled();
+  });
 
-    const result = await loookupCURPInTalentoNetMVNO(CURP);
+  // El portal de Link Móvil carga TalentoNet sin `brand`.
+  it("consulta Link Móvil con brand vacío y Red Aguila con REDAGUILA", async () => {
+    const fetchMock = mockFetch(NOT_FOUND, { ok: false, status: 404 });
 
-    expect(result.isRegistered).toBe(false);
-    expect(result.possibleProviders).toEqual([
-      "Newww",
-      "RedAguila",
-      "Link Movil",
-    ]);
+    await lookupCURPInLinkMovil(CURP);
+    await lookupCURPInRedAguila(CURP);
+
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/&brand=$/);
+    expect(String(fetchMock.mock.calls[1][0])).toContain("brand=REDAGUILA");
   });
 
   // Un 404 del WAF o de una ruta movida no es "esta CURP no tiene líneas".
   it("no afirma 'sin registro' ante un 404 con otro cuerpo", async () => {
-    proxyFetch.mockResolvedValueOnce(
-      res({ ok: false, status: 404, json: { error: "Not Found" } }),
-    );
+    mockFetch({ error: "Not Found" }, { ok: false, status: 404 });
 
-    const result = await loookupCURPInTalentoNetMVNO(CURP);
+    const result = await lookupCURPInBeeMovil(CURP);
 
     expect(result.isRegistered).toBeUndefined();
     expect(result.temporaryUnavailable).toBe(true);
   });
 
-  it("reporta registro con 200 y cuerpo legible", async () => {
-    proxyFetch.mockResolvedValueOnce(res({ json: { lineas: 2 } }));
+  it("enmascara las líneas de una respuesta 200", async () => {
+    mockFetch({
+      code: 200,
+      msg: "OK",
+      data: [{ numero_telefono: "5500001234", proyecto: "REDAGUILA" }],
+      cantidad: 1,
+    });
 
-    expect((await loookupCURPInTalentoNetMVNO(CURP)).isRegistered).toBe(true);
+    const result = await lookupCURPInRedAguila(CURP);
+
+    expect(result.isRegistered).toBe(true);
+    expect(result.lines).toEqual(["******1234"]);
+  });
+
+  it("no afirma registro con un 200 de forma inesperada", async () => {
+    mockFetch({ lineas: 2 });
+
+    const result = await lookupCURPInBeeMovil(CURP);
+
+    expect(result.isRegistered).toBeUndefined();
+    expect(result.temporaryUnavailable).toBe(true);
+  });
+
+  it("reporta error ante una marca rechazada (400)", async () => {
+    mockFetch(
+      { code: 400, msg: "La marca proporcionada no es valida.", data: [] },
+      { ok: false, status: 400 },
+    );
+
+    const result = await lookupCURPInLinkMovil(CURP);
+
+    expect(result.error).toBeDefined();
+    expect(result.isRegistered).toBeUndefined();
   });
 
   it("marca indisponible ante 403", async () => {
-    proxyFetch.mockResolvedValueOnce(res({ ok: false, status: 403 }));
+    mockFetch(null, { ok: false, status: 403 });
 
-    const result = await loookupCURPInTalentoNetMVNO(CURP);
+    const result = await lookupCURPInBeeMovil(CURP);
 
     expect(result.temporaryUnavailable).toBe(true);
     expect(result.error).toBeUndefined();
+  });
+
+  // Newww tiene portal propio: 200 con `data` vacío cuando no hay líneas.
+  it("Newww: sin registro con data vacío y líneas enmascaradas con datos", async () => {
+    const fetchMock = mockFetch({
+      code: 200,
+      msg: "OK",
+      data: [],
+      cantidad: 0,
+    });
+    expect((await lookupCURPInNewww(CURP)).isRegistered).toBe(false);
+    expect(String(fetchMock.mock.calls[0][0])).toContain(
+      "vinculacion.newww.mx/api/vinculacion/consulta_lineas_vinculacion",
+    );
+
+    mockFetch({
+      code: 200,
+      msg: "OK",
+      data: [{ numero_telefono_ofuscado: "55****1234" }],
+      cantidad: 1,
+    });
+    const result = await lookupCURPInNewww(CURP);
+    expect(result.isRegistered).toBe(true);
+    expect(result.lines).toEqual(["******1234"]);
   });
 });
 

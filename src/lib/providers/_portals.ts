@@ -25,9 +25,10 @@ export const PROVIDER_PORTALS: Record<string, string> = {
   // pasar, el provider devuelve temporaryUnavailable y la tarjeta enlaza aquí.
   Sorcel: CONSULTA_URLS.Sorcel,
   "Nextor Movil": CONSULTA_URLS["Nextor Movil"],
-  // Una sola consulta cubre las tres marcas; enlazamos la de Newww, que es la
-  // que responde el endpoint.
-  "TalentoNet (Newww, Red Aguila, Link Móvil)": CONSULTA_URLS.Newww,
+  "Bee Móvil": CONSULTA_URLS["Bee Móvil"],
+  "Link Móvil": CONSULTA_URLS["Link Móvil"],
+  Newww: CONSULTA_URLS.Newww,
+  "Red Aguila": CONSULTA_URLS["Red Aguila"],
 };
 
 export function getPortalUrl(provider: string): string | undefined {

@@ -7,11 +7,15 @@ import { buildLookupEvent, recordLookupEvent } from "@/lib/lookup-event";
 import {
   lookupCURPINMobig,
   lookupCURPInAltanMVNO,
+  lookupCURPInBeeMovil,
   lookupCURPInBeneleit,
   lookupCURPInIENTC,
+  lookupCURPInLinkMovil,
   lookupCURPInLogisticaACN,
   lookupCURPInMegamovil,
   lookupCURPInMirlo,
+  lookupCURPInNewww,
+  lookupCURPInRedAguila,
   lookupCURPInTelcel,
   lookupCURPInViasat,
   loookupCURPINWeeex,
@@ -165,17 +169,25 @@ const providers: Array<{
   //   // conexiones nuevas, MisLíneas 5178b43), así que reactivarlo es
   //   // descomentar este bloque cuando el proxy residencial vuelva a pasar.
   // },
-  // {
-  //   provider: "TalentoNet (Newww, Red Aguila, Link Móvil)",
-  //   lookupFunction: loookupCURPInTalentoNetMVNO,
-  //   // Deshabilitado: 1 acierto de cada 4 intentos por el proxy, y el acierto
-  //   // llegó a 8.7s sobre un presupuesto de 12s. No es fiable.
-  //   // Medido el 2026-08-31 contra el endpoint real: responde 200 desde una
-  //   // IP doméstica mexicana, pero por el proxy contratado falla siempre. La
-  //   // zona es ISP, no residencial, y sus rangos (WS Telecom Inc, AS209372 y
-  //   // AS213541) están fichados. Forzar salida mexicana con -country-mx da
-  //   // una IP MX legítima y tampoco pasa.
-  // },
+  // Plataforma TalentoNet, directo y sin proxy (2026-12-08): por el proxy
+  // ISP daban timeout. Una entrada por marca para que cada una tenga su
+  // tarjeta. Detalle en talentonet/mvno.ts.
+  {
+    provider: "Bee Móvil",
+    lookupFunction: lookupCURPInBeeMovil,
+  },
+  {
+    provider: "Link Móvil",
+    lookupFunction: lookupCURPInLinkMovil,
+  },
+  {
+    provider: "Newww",
+    lookupFunction: lookupCURPInNewww,
+  },
+  {
+    provider: "Red Aguila",
+    lookupFunction: lookupCURPInRedAguila,
+  },
   {
     provider: "Virgin Mobile",
     lookupFunction: loookupCURPInVirginMobile,

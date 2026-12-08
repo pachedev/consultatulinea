@@ -80,11 +80,7 @@ export const OPERATORS: OperatorEntry[] = [
     reason:
       "Es una marca de AT&T, cuya consulta está en pausa. Consulta en su portal oficial.",
   },
-  {
-    name: "Bee Móvil",
-    status: "pending",
-    reason: "No integrado todavía. Consulta en su portal oficial.",
-  },
+  { name: "Bee Móvil", status: "supported" },
   { name: "Beneleit Móvil", status: "supported" },
   {
     name: "Bestel",
@@ -192,13 +188,8 @@ export const OPERATORS: OperatorEntry[] = [
   },
   { name: "JRmovil", status: "supported" },
   { name: "Likephone", status: "supported" },
-  // Solo la cubría TalentoNet, deshabilitado en el route (igual que Newww y
-  // Red Aguila). Figuraba como soportada sin que nadie la consultara.
-  {
-    name: "Link Móvil",
-    status: "paused",
-    reason: "El proxy sólo conecta en 1 de cada 4 intentos.",
-  },
+  // TalentoNet, directo sin proxy desde 2026-12-08 (talentonet/mvno.ts).
+  { name: "Link Móvil", status: "supported" },
   { name: "Kolors Mobile", status: "supported" },
   { name: "Maifon", status: "supported" },
   { name: "Maya Móvil", status: "supported" },
@@ -227,11 +218,7 @@ export const OPERATORS: OperatorEntry[] = [
   { name: "Nabi", status: "supported" },
   { name: "Netmas", status: "supported" },
   { name: "Netwey", status: "supported" },
-  {
-    name: "Newww",
-    status: "paused",
-    reason: "El proxy sólo conecta en 1 de cada 4 intentos.",
-  },
+  { name: "Newww", status: "supported" },
   {
     name: "Nextor Movil",
     status: "paused",
@@ -269,11 +256,7 @@ export const OPERATORS: OperatorEntry[] = [
     status: "pending",
     reason: "No integrado todavía. Consulta en su portal oficial.",
   },
-  {
-    name: "Red Aguila",
-    status: "paused",
-    reason: "El proxy sólo conecta en 1 de cada 4 intentos.",
-  },
+  { name: "Red Aguila", status: "supported" },
   { name: "Red Blak", status: "supported" },
   { name: "Red Dog", status: "supported" },
   // Su portal manda al RNU de Altán; se consulta vía Red Altán (2026-12-08).

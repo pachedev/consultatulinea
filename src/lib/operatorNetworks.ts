@@ -4,6 +4,7 @@ import { ALTAN_MVNO_PROVIDERS } from "@/lib/providers/altanredes/mvno";
 import { FREEDOMPOP_PROVIDERS } from "@/lib/providers/freedompop";
 import { LOGISTICA_ACN_PROVIDERS } from "@/lib/providers/logisticaacn/mvno";
 import { MIRLO_PROVIDERS } from "@/lib/providers/mirlo";
+import { TALENTONET_PROVIDERS } from "@/lib/providers/talentonet/mvno";
 
 export type OperatorNetwork =
   | "Red Altán"
@@ -22,6 +23,7 @@ const OWN_LOOKUP = [
   ...MIRLO_PROVIDERS,
   "MoBig",
   "Mega Móvil",
+  ...TALENTONET_PROVIDERS,
 ];
 
 const norm = (s: string) =>
