@@ -258,6 +258,84 @@ describe("mega móvil", () => {
     proxyFetch.mockReset();
   });
 
+  const gateway = (status: number) => ({
+    ...session,
+    ok: false,
+    status,
+    statusText: "Bad Gateway",
+    text: async () => "<html>502 Bad Gateway</html>",
+  });
+
+  describe("reintento ante errores de gateway", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.spyOn(console, "error").mockImplementation(() => {});
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("un 502 en validaCURP seguido de OK da una consulta normal", async () => {
+      proxyFetch
+        .mockResolvedValueOnce(session)
+        .mockResolvedValueOnce(gateway(502))
+        .mockResolvedValueOnce(
+          jsonRes({ status: "OK", message: "", code: "1" }),
+        );
+
+      const pending = lookupCURPInMegamovil(CURP);
+      await vi.runAllTimersAsync();
+      const result = await pending;
+
+      expect(proxyFetch).toHaveBeenCalledTimes(3);
+      expect(result.isRegistered).toBe(false);
+      expect(result.error).toBeUndefined();
+    });
+
+    it("un 502 en la portada también se reintenta", async () => {
+      proxyFetch
+        .mockResolvedValueOnce(gateway(502))
+        .mockResolvedValueOnce(session)
+        .mockResolvedValueOnce(
+          jsonRes({ status: "OK", message: "", code: "1" }),
+        );
+
+      const pending = lookupCURPInMegamovil(CURP);
+      await vi.runAllTimersAsync();
+      const result = await pending;
+
+      expect(proxyFetch).toHaveBeenCalledTimes(3);
+      expect(result.isRegistered).toBe(false);
+    });
+
+    it("dos 502 seguidos en validaCURP dan 'no disponible', no error", async () => {
+      proxyFetch
+        .mockResolvedValueOnce(session)
+        .mockResolvedValueOnce(gateway(502))
+        .mockResolvedValueOnce(gateway(502));
+
+      const pending = lookupCURPInMegamovil(CURP);
+      await vi.runAllTimersAsync();
+      const result = await pending;
+
+      expect(proxyFetch).toHaveBeenCalledTimes(3);
+      expect(result.temporaryUnavailable).toBe(true);
+      expect(result.error).toBeUndefined();
+      expect(result.isRegistered).toBeUndefined();
+    });
+
+    it("un 500 no se reintenta", async () => {
+      proxyFetch
+        .mockResolvedValueOnce(session)
+        .mockResolvedValueOnce(htmlRes("<html>error</html>", false));
+
+      const pending = lookupCURPInMegamovil(CURP);
+      await vi.runAllTimersAsync();
+      const result = await pending;
+
+      expect(proxyFetch).toHaveBeenCalledTimes(2);
+      expect(result.error).toBeDefined();
+    });
+  });
+
   it("no consulta list.jsp cuando el código dice que no hay líneas", async () => {
     proxyFetch
       .mockResolvedValueOnce(session)

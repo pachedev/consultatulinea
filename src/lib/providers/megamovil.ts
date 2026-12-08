@@ -16,36 +16,61 @@ function signal12s(): AbortController {
   return c;
 }
 
+// Su nginx devuelve 502 de forma intermitente (2026-12-08: la portada dio
+// 200, 502, 200 en tres intentos seguidos y una consulta real falló con 502 en
+// validaCURP). Un reintento corto lo absorbe. Solo errores de gateway: un 500
+// es del propio portal y reintentarlo no cambia nada (ver freedompop.ts).
+const GATEWAY_ERRORS = new Set([502, 503, 504]);
+const RETRY_DELAY_MS = 500;
+
+type ProxyResponse = Awaited<ReturnType<typeof proxyFetch>>;
+
+async function fetchWithGatewayRetry(
+  url: string,
+  headers: Record<string, string>,
+): Promise<ProxyResponse> {
+  const res = await proxyFetch(url, { headers, signal: signal12s().signal });
+  if (!GATEWAY_ERRORS.has(res.status)) return res;
+  await res.body?.cancel().catch(() => {});
+  console.error(
+    `[megamovil] ${res.status} en ${new URL(url).pathname}, reintento`,
+  );
+  await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+  return proxyFetch(url, { headers, signal: signal12s().signal });
+}
+
 export async function lookupCURPInMegamovil(curp: string): Promise<LineResult> {
   try {
-    const sessionRes = await proxyFetch(BASE, {
-      headers: BROWSER_HEADERS,
-      signal: signal12s().signal,
-    });
+    const sessionRes = await fetchWithGatewayRetry(BASE, BROWSER_HEADERS);
     const cookies = sessionRes.headers.getSetCookie().join(";");
     // Solo necesitamos el Set-Cookie: descartamos el HTML de la home sin
     // descargarlo entero → ahorra ancho de banda del proxy residencial.
     await sessionRes.body?.cancel().catch(() => {});
 
-    const validationRes = await proxyFetch(`${BASE}/validaCURP?curp=${curp}`, {
-      headers: { ...BROWSER_HEADERS, Cookie: cookies },
-      signal: signal12s().signal,
-    });
+    const validationRes = await fetchWithGatewayRetry(
+      `${BASE}/validaCURP?curp=${curp}`,
+      { ...BROWSER_HEADERS, Cookie: cookies },
+    );
 
     if (!validationRes.ok) {
-      const body = await validationRes.text().catch(() => "(unreadable)");
+      const body = await validationRes.text().catch(() => "");
+      // Solo status y tamaño: el HTML de error de su nginx no aporta nada.
       console.error(
-        `[megamovil] validation ${validationRes.status} ${validationRes.statusText} — ${body}`,
+        `[megamovil] validation ${validationRes.status} — cuerpo de ${body.length} caracteres`,
       );
+      // Un gateway caído o un bloqueo es pasajero: "no disponible" con enlace al
+      // portal, no "error al consultar".
+      const transient =
+        GATEWAY_ERRORS.has(validationRes.status) ||
+        validationRes.status === 403 ||
+        validationRes.status === 429;
       return {
         company: COMPANY,
         lines: [],
-        temporaryUnavailable:
-          validationRes.status === 403 || validationRes.status === 429,
-        error:
-          validationRes.status !== 403 && validationRes.status !== 429
-            ? "Failed to validate CURP with Mega Móvil"
-            : undefined,
+        temporaryUnavailable: transient,
+        error: transient
+          ? undefined
+          : "Failed to validate CURP with Mega Móvil",
       };
     }
 
@@ -73,9 +98,9 @@ export async function lookupCURPInMegamovil(curp: string): Promise<LineResult> {
       return { company: COMPANY, lines: [], isRegistered: false };
     }
 
-    const listRes = await proxyFetch(`${BASE}/list.jsp`, {
-      headers: { ...BROWSER_HEADERS, Cookie: cookies },
-      signal: signal12s().signal,
+    const listRes = await fetchWithGatewayRetry(`${BASE}/list.jsp`, {
+      ...BROWSER_HEADERS,
+      Cookie: cookies,
     });
 
     // Aquí sí sabemos que hay líneas (code "0"), pero no cuáles: sin list.jsp no
